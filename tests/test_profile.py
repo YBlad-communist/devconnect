@@ -1,6 +1,6 @@
 import io
 from app import db
-from backend.app.module import User, Follow, Notification
+from backend.app.module import User, Follow, Notification, Report
 from conftest import CSRF_TOKEN, setup_csrf, login, csrf_post, csrf_json
 
 
@@ -95,3 +95,34 @@ class TestFollow:
         login(client, 'alice', 'password123')
         csrf_json(client, f'/user/{user2.username}/follow', {})
         assert Notification.query.filter_by(user_id=user2.id, type='follow').first() is not None
+
+
+class TestProfileReports:
+    def test_cannot_report_self(self, client, user1):
+        login(client, 'alice', 'password123')
+        rv = csrf_post(client, '/report', {
+            'target_type': 'profile', 'target_id': user1.id, 'reason': 'spam',
+        })
+        assert rv.status_code == 400
+        assert rv.get_json()['error'] == 'cannot report self'
+        assert Report.query.count() == 0
+
+    def test_report_other_user(self, client, user1, user2):
+        login(client, 'alice', 'password123')
+        rv = csrf_post(client, '/report', {
+            'target_type': 'profile', 'target_id': user2.id, 'reason': 'spam',
+        })
+        assert rv.status_code == 201
+        report = Report.query.one()
+        assert report.reporter_id == user1.id
+        assert report.target_id == user2.id
+
+    def test_report_form_hidden_on_own_profile(self, client, user1):
+        login(client, 'alice', 'password123')
+        rv = client.get('/user/alice')
+        assert b'action="/report"' not in rv.data
+
+    def test_report_form_shown_on_other_profile(self, client, user1, user2):
+        login(client, 'alice', 'password123')
+        rv = client.get('/user/bob')
+        assert b'action="/report"' in rv.data
