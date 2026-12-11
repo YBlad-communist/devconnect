@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+{% block title %}{{ t('feed.title') }}{% endblock %}
+{% block content %}
+<div class="layout-grid">
+<div class="sticky-col">
+    <div class="sidebar-card">
+        <div style="padding:1.25rem;text-align:center">
+            <img src="{{ current_user.avatar }}" class="avatar avatar-lg" style="margin-bottom:0.75rem;border:3px solid var(--primary)">
+            <div style="font-weight:700;font-size:1rem;color:var(--text)">{{ current_user.username }}</div>
+            {% if current_user.developer_role %}
+            <div style="margin-top:0.3rem;font-size:0.8rem;color:var(--text3)">{{ current_user.developer_role }}</div>
+            {% endif %}
+            <div style="display:flex;justify-content:center;gap:1.5rem;margin-top:1rem">
+                <div style="text-align:center">
+                    <div style="font-weight:800;color:var(--primary)">{{ current_user.posts.count() }}</div>
+                    <div style="font-size:0.72rem;color:var(--text3)">{{ t('feed.posts') }}</div>
+                </div>
+                <div style="text-align:center">
+                    <div style="font-weight:800;color:var(--primary)">{{ current_user.followers.count() }}</div>
+                    <div style="font-size:0.72rem;color:var(--text3)">{{ t('feed.followers') }}</div>
+                </div>
+                <div style="text-align:center">
+                    <div style="font-weight:800;color:var(--primary)">{{ current_user.following.count() }}</div>
+                    <div style="font-size:0.72rem;color:var(--text3)">{{ t('feed.following') }}</div>
+                </div>
+            </div>
+        </div>
+        <div style="border-top:1px solid var(--border);padding:0.75rem">
+            <a href="{{ url_for('profile', username=current_user.username) }}" class="btn btn-secondary w-100 btn-sm">
+                <svg class="icon"><use href="#fa-user"></use></svg> {{ t('feed.my_profile') }}
+            </a>
+        </div>
+    </div>
+    <div class="sidebar-card">
+        <div class="sidebar-card-header"><svg class="icon"><use href="#fa-bolt"></use></svg> {{ t('feed.quick_links') }}</div>
+        <div style="padding:0.5rem">
+            {% for icon, tk, ep in [('fa-home','nav.feed','feed'),('fa-lightbulb','nav.ideas','ideas_feed'),('fa-users','nav.channels','channels_list'),('fa-comments','nav.chats','chats'),('fa-bell','nav.notifications','notifications'),('fa-search','bottom.search','search')] %}
+            <a href="{{ url_for(ep) }}" class="dropdown-item {% if request.endpoint == ep %}text-primary{% endif %}">
+                <svg class="icon"><use href="#{{ icon }}"></use></svg> {{ t(tk) }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div>
+    <div class="compose-box">
+        <form method="POST" action="{{ url_for('create_post') }}" enctype="multipart/form-data" id="composeForm">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <div style="display:flex;gap:0.75rem;align-items:flex-start">
+                <img src="{{ current_user.avatar }}" class="avatar avatar-sm" style="margin-top:0.3rem">
+                <textarea class="compose-input" name="content" id="composeText" placeholder="{{ t('feed.compose_placeholder', name=current_user.username) }} Use #hashtag" maxlength="10000" autocomplete="off"></textarea>
+            </div>
+            <div id="mediaPreview" style="display:none;margin-top:0.75rem;border-radius:var(--radius-sm);overflow:hidden;position:relative">
+                <img id="mediaPreviewImg" style="max-height:200px;border-radius:var(--radius-sm);display:none">
+                <video id="mediaPreviewVid" style="max-height:200px;border-radius:var(--radius-sm);display:none" controls></video>
+                <div id="mediaPreviewFile" style="display:none;padding:0.75rem 1rem;background:rgba(0,0,0,0.25);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:0.85rem"></div>
+                <button type="button" onclick="clearMedia()" style="position:absolute;top:0.4rem;right:0.4rem;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,0.6);border:none;color:white;cursor:pointer;font-size:0.8rem">
+                    <svg class="icon"><use href="#fa-times"></use></svg>
+                </button>
+            </div>
+            <div class="compose-footer">
+                <label class="compose-media-btn" for="mediaInput">
+                    <svg class="icon"><use href="#fa-image"></use></svg> {{ t('feed.media') }}
+                </label>
+                <input type="file" id="mediaInput" name="media" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.py,.js,.ts,.tsx,.jsx,.java,.c,.cpp,.cs,.go,.rs,.rb,.php,.html,.css,.json,.yaml,.yml,.sh,.sql,.zip,.tar,.gz,.tgz,.rar,.7z" style="display:none" onchange="if(!validateFileSize(this))return;previewMedia(this)">
+                <span class="compose-counter" id="charCount">0 / 10000</span>
+                <button type="submit" class="btn btn-primary btn-sm" id="postBtn">
+                    <svg class="icon"><use href="#fa-paper-plane"></use></svg> {{ t('feed.publish') }}
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {% if posts.items %}
+    {% for post in posts.items %}
+    <div class="post-card" id="post-{{ post.id }}">
+        {% if post.is_pinned %}
+        <div class="post-pinned-indicator"><svg class="icon"><use href="#fa-thumbtack"></use></svg> {{ t('feed.pinned') }}</div>
+        {% endif %}
+        <div class="post-header">
+            <img src="{{ post.author.avatar }}" class="avatar avatar-md">
+            <div class="post-user-info">
+                {% if post.author.is_viewable %}
+                <a href="{{ url_for('profile', username=post.author.username) }}" class="post-username">
+                    {{ post.author.display_name }}
+                    {% if post.author.verified %}<svg class="icon verified-check" title="{{ t('feed.verified') }}"><use href="#fa-check-circle"></use></svg>{% endif %}
+                    {% if post.author.role == 'admin' %}<span class="role-badge role-admin">{{ t('feed.role_admin') }}</span>{% endif %}
+                    {% if post.author.role == 'moderator' %}<span class="role-badge role-moderator">{{ t('feed.role_mod') }}</span>{% endif %}
+                </a>
+                {% else %}
+                <span class="post-username" style="color:var(--text3)">
+                    {{ post.author.display_name }}
+                </span>
+                {% endif %}
+                <div class="post-time">{{ post.created_at.strftime('%d.%m.%Y в %H:%M') }}</div>
+            </div>
+            <div style="margin-left:auto;position:relative">
+                <button class="btn btn-ghost btn-icon" onclick="togglePostMenu({{ post.id }}, event)">
+                    <svg class="icon"><use href="#fa-ellipsis-h"></use></svg>
+                </button>
+                <div class="dropdown-menu" id="postMenu-{{ post.id }}" style="min-width:160px;right:0;left:auto">
+                    <a href="{{ url_for('view_post', post_id=post.id) }}" class="dropdown-item">
+                        <svg class="icon"><use href="#fa-eye"></use></svg> {{ t('feed.open_post') }}
+                    </a>
+                    {% if current_user.id == post.user_id %}
+                    <button class="dropdown-item" onclick="editPost({{ post.id }})">
+                        <svg class="icon"><use href="#fa-edit"></use></svg> {{ t('feed.edit') }}
+                    </button>
+                    {% endif %}
+                    {% if current_user.can_delete_post(post) %}
+                    <button class="dropdown-item danger" onclick="deletePost({{ post.id }})">
+                        <svg class="icon"><use href="#fa-trash"></use></svg> {{ t('feed.delete') }}
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="post-content" id="postContent-{{ post.id }}">{{ post.content }}</div>
+
+        {% include '_media.html' %}
+
+        <div class="post-actions">
+            <button class="post-action-btn {% if post.is_liked_by(current_user) %}liked{% endif %}" onclick="likePost({{ post.id }}, this)">
+                <svg class="icon"><use href="#fa-heart"></use></svg>
+                <span class="like-count">{{ post.like_count }}</span>
+            </button>
+            <button class="post-action-btn" onclick="toggleComments({{ post.id }})">
+                <svg class="icon"><use href="#fa-comment"></use></svg>
+                <span>{{ post.comment_count }}</span>
+            </button>
+            <button class="post-action-btn" onclick="sharePost('{{ url_for('view_post', post_id=post.id, _external=True) }}')">
+                <svg class="icon"><use href="#fa-share"></use></svg>
+            </button>
+        </div>
+
+        <div id="comments-{{ post.id }}" style="display:none">
+            {% if post.recent_comments %}
+            {% for c in post.recent_comments|reverse %}
+            <div class="comment" id="comment-{{ c.id }}">
+                <img src="{{ c.author.avatar }}" class="avatar avatar-sm">
+                <div class="comment-content">
+                    {% if c.author.is_viewable %}
+                    <a href="{{ url_for('profile', username=c.author.username) }}" class="comment-username">{{ c.author.display_name }}</a>
+                    {% else %}
+                    <span class="comment-username" style="color:var(--text3)">{{ c.author.display_name }}</span>
+                    {% endif %}
+                    <div class="comment-text">{{ c.content }}</div>
+                    <div class="comment-time">{{ c.created_at.strftime('%d.%m %H:%M') }}</div>
+                </div>
+                {% if c.user_id == current_user.id or current_user.is_moderator() %}
+                <button class="btn btn-ghost btn-icon" style="margin-left:auto;padding:0.15rem 0.35rem;font-size:0.8rem" onclick="deleteComment({{ c.id }})" title="{{ t('feed.delete') }}"><svg class="icon"><use href="#fa-trash"></use></svg></button>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% endif %}
+            <div style="padding:0.75rem 1.25rem;border-top:1px solid var(--border)">
+                <form onsubmit="submitComment(event, {{ post.id }})">
+                    <div style="display:flex;gap:0.6rem;align-items:center">
+                        <img src="{{ current_user.avatar }}" class="avatar avatar-sm">
+                        <input type="text" class="form-control" placeholder="{{ t('feed.comment_placeholder') }}" id="commentInput-{{ post.id }}" style="border-radius:50px">
+                        <button type="submit" class="btn btn-primary btn-sm btn-icon">
+                            <svg class="icon"><use href="#fa-paper-plane"></use></svg>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if posts.has_next or posts.has_prev %}
+    <div style="display:flex;justify-content:center;gap:0.75rem;margin-top:1.5rem">
+        {% if posts.has_prev %}
+        <a href="{{ url_for('feed', page=posts.prev_num) }}" class="btn btn-secondary">
+            <svg class="icon"><use href="#fa-arrow-left"></use></svg> {{ t('feed.back') }}
+        </a>
+        {% endif %}
+        {% if posts.has_next %}
+        <a href="{{ url_for('feed', page=posts.next_num) }}" class="btn btn-secondary">
+            {{ t('feed.next') }} <svg class="icon"><use href="#fa-arrow-right"></use></svg>
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="card" style="text-align:center;padding:3rem 2rem;color:var(--text3)">
+        <div style="font-size:3rem;margin-bottom:1rem">🌱</div>
+        <div style="font-size:1.1rem;font-weight:600;margin-bottom:0.5rem;color:var(--text)">{{ t('feed.empty_title') }}</div>
+        <div>{{ t('feed.empty_sub') }}</div>
+        <a href="{{ url_for('search') }}" class="btn btn-primary" style="margin-top:1rem">
+            <svg class="icon"><use href="#fa-search"></use></svg> {{ t('feed.find_people') }}
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="sticky-col">
+    <div class="sidebar-card">
+        <div class="sidebar-card-header"><svg class="icon"><use href="#fa-users"></use></svg> {{ t('feed.recommendations') }}</div>
+        <div id="recommendations" style="padding:0.5rem">
+            <div style="text-align:center;padding:1rem;color:var(--text3);font-size:0.85rem">{{ t('feed.loading') }}</div>
+        </div>
+    </div>
+    <div class="sidebar-card">
+        <div class="sidebar-card-header"><svg class="icon"><use href="#fa-hashtag"></use></svg> {{ t('feed.trends') }}</div>
+        <div id="trendingTags" style="padding:0.5rem">
+            <div style="color:var(--text3);font-size:0.82rem;padding:0.5rem">{{ t('feed.loading') }}</div>
+        </div>
+    </div>
+</div>
+</div>
+
+<script nonce="{{ csp_nonce() }}">
+const composeText = document.getElementById('composeText');
+const charCount = document.getElementById('charCount');
+composeText?.addEventListener('input', () => {
+    const len = composeText.value.length;
+    charCount.textContent = `${len} / 10000`;
+    charCount.style.color = len > 9000 ? 'var(--danger)' : 'var(--text3)';
+});
+composeText?.addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 300) + 'px';
+});
+
+function previewMedia(input) {
+    if (!input.files[0]) return;
+    const file = input.files[0];
+    const wrap = document.getElementById('mediaPreview');
+    const img = document.getElementById('mediaPreviewImg');
+    const vid = document.getElementById('mediaPreviewVid');
+    const fname = document.getElementById('mediaPreviewFile');
+    wrap.style.display = 'block';
+    const url = URL.createObjectURL(file);
+    if (file.type.startsWith('image/')) { img.src = url; img.style.display = 'block'; vid.style.display = 'none'; if (fname) fname.style.display = 'none'; }
+    else if (file.type.startsWith('video/')) { vid.src = url; vid.style.display = 'block'; img.style.display = 'none'; if (fname) fname.style.display = 'none'; }
+    else { img.style.display = 'none'; vid.style.display = 'none'; if (fname) { fname.textContent = '📎 ' + file.name + ' (' + formatFileSize(file.size) + ')'; fname.style.display = 'block'; } }
+}
+function clearMedia() { document.getElementById('mediaInput').value = ''; document.getElementById('mediaPreview').style.display = 'none'; }
+
+function togglePostMenu(postId, e) {
+    e.stopPropagation();
+    document.querySelectorAll('[id^="postMenu-"]').forEach(m => { if (m.id !== `postMenu-${postId}`) m.style.opacity = '0', m.style.pointerEvents = 'none'; });
+    const menu = document.getElementById(`postMenu-${postId}`);
+    const isOpen = menu.style.opacity === '1';
+    menu.style.opacity = isOpen ? '0' : '1';
+    menu.style.transform = isOpen ? 'translateY(-8px) scale(0.96)' : 'translateY(0) scale(1)';
+    menu.style.pointerEvents = isOpen ? 'none' : 'all';
+}
+document.addEventListener('click', () => { document.querySelectorAll('[id^="postMenu-"]').forEach(m => { m.style.opacity = '0'; m.style.pointerEvents = 'none'; }); });
+
+async function likePost(postId, btn) {
+    const res = await api(`/post/${postId}/like`);
+    if (!res) return;
+    btn.classList.toggle('liked', res.liked);
+    btn.querySelector('.like-count').textContent = res.count;
+}
+function toggleComments(postId) {
+    const el = document.getElementById(`comments-${postId}`);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+async function submitComment(e, postId) {
+    e.preventDefault();
+    const input = document.getElementById(`commentInput-${postId}`);
+    const content = input.value.trim();
+    if (!content) return;
+    const res = await fetch(`/post/${postId}/comment`, { method: 'POST', headers: { 'X-CSRFToken': CSRF }, body: new URLSearchParams({ content, _csrf_token: CSRF }) });
+    const data = await res.json();
+    if (data.success) {
+        input.value = '';
+        const c = data.comment;
+        const section = document.getElementById(`comments-${postId}`);
+        const div = document.createElement('div');
+        div.className = 'comment';
+        div.innerHTML = `<img src="${c.avatar}" class="avatar avatar-sm"><div class="comment-content"><a href="/user/${c.username}" class="comment-username">${escHtml(c.username)}</a><div class="comment-text">${escHtml(c.content)}</div><div class="comment-time">${I18N['feed.js_just_now']}</div></div>`;
+        section.insertBefore(div, section.lastElementChild);
+    }
+}
+async function deletePost(postId) {
+    if (!confirm(I18N['feed.js_delete_post'])) return;
+    const res = await api(`/post/${postId}/delete`, 'DELETE');
+    if (res?.success) { const el = document.getElementById(`post-${postId}`); el.style.opacity = '0'; el.style.transform = 'translateY(-10px)'; el.style.transition = 'all 0.3s'; setTimeout(() => el.remove(), 300); }
+}
+async function deleteComment(commentId) {
+    if (!confirm(I18N['feed.js_delete_post'])) return;
+    const res = await api(`/comment/${commentId}/delete`, 'DELETE');
+    if (res?.success) { const el = document.getElementById(`comment-${commentId}`); if (el) el.remove(); }
+}
+async function editPost(postId) {
+    const contentEl = document.getElementById(`postContent-${postId}`);
+    const current = contentEl.textContent.trim();
+    const newContent = prompt(I18N['feed.js_edit_post'], current);
+    if (!newContent || newContent === current) return;
+    const res = await api(`/post/${postId}/edit`, 'PUT', { content: newContent }, true);
+    if (res?.success) contentEl.textContent = res.content;
+}
+function sharePost(url) { navigator.clipboard?.writeText(url).then(() => showToast(I18N['feed.js_link_copied'], 'success')); }
+
+async function loadRecs() {
+    try {
+        const res = await fetch('/api/users/search?q=a');
+        const users = await res.json();
+        const el = document.getElementById('recommendations');
+        if (!users.length) { el.innerHTML = '<div style="text-align:center;padding:1rem;color:var(--text3);font-size:0.85rem">' + I18N['feed.no_recommendations'] + '</div>'; return; }
+        el.innerHTML = users.slice(0, 5).map(u => `
+            <div style="display:flex;align-items:center;gap:0.6rem;padding:0.6rem 0.75rem">
+                <img src="${u.avatar}" class="avatar avatar-sm">
+                <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:0.88rem;color:var(--text)">${escHtml(u.username)}</div></div>
+                <a href="/user/${u.username}" class="btn btn-secondary btn-sm" style="padding:0.25rem 0.65rem;font-size:0.75rem">${I18N['feed.profile']}</a>
+            </div>
+        `).join('');
+    } catch(e) {}
+}
+document.querySelectorAll('.post-content').forEach(function(el) {
+    el.innerHTML = el.innerHTML.replace(/#([a-zA-Z0-9_Ѐ-ӿ]+)/g, '<a href="/hashtag/$1" style="color:var(--primary);font-weight:600;text-decoration:none">#$1</a>');
+});
+loadRecs();
+
+async function loadTrending() {
+    try {
+        const res = await fetch('/api/hashtags/trending');
+        const tags = await res.json();
+        const el = document.getElementById('trendingTags');
+        if (!tags.length) { el.innerHTML = '<div style="color:var(--text3);font-size:0.82rem;padding:0.5rem">' + I18N['feed.no_trends'] + '</div>'; return; }
+        el.innerHTML = tags.slice(0,10).map(t => `<a href="/hashtag/${t.name}" style="display:flex;align-items:center;justify-content:space-between;padding:0.45rem 0.5rem;border-radius:8px;text-decoration:none;color:var(--text);transition:background 0.15s" onmouseover="this.style.background='var(--border)'" onmouseout="this.style.background=''"><span style="font-weight:600;color:var(--primary)">#${t.name}</span><span style="font-size:0.72rem;color:var(--text3)">${t.count} posts</span></a>`).join('');
+    } catch(e) {}
+}
+loadTrending();
+</script>
+{% endblock %}

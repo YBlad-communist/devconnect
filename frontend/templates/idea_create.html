@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Создать проект — DevConnect{% endblock %}
+{% block content %}
+<div style="max-width:1100px;margin:0 auto">
+  <h1 style="margin:0 0 1rem;font-size:1.5rem">Новый проект</h1>
+  <div class="page-grid" style="grid-template-columns:1fr 380px">
+    <div class="card" style="padding:1.25rem">
+      <form method="POST" action="{{ url_for('idea_create') }}" id="createForm">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label">Название</label>
+          <input type="text" name="title" id="fTitle" class="form-control" maxlength="200" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label"><svg class="icon"><use href="#fa-github"></use></svg> Ссылка на GitHub</label>
+          <div style="display:flex;gap:0.5rem">
+            <input type="url" name="github_url" id="fGithub" class="form-control" placeholder="https://github.com/owner/repo">
+            <button type="button" class="btn btn-secondary" id="btnPull">Подтянуть</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Описание</label>
+          <textarea name="description" id="fDesc" class="form-control" rows="6" required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Тип проекта</label>
+          <select name="project_type" id="fType" class="form-control">
+            {% for key, label in project_types.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Стек (технологии)</label>
+          <input type="text" id="techSearch" class="form-control" placeholder="Поиск..." style="margin-bottom:0.5rem" oninput="filterTechs(this.value)">
+          <div id="techList" style="display:flex;flex-wrap:wrap;gap:0.4rem;max-height:220px;overflow:auto;padding:0.6rem;border:1px solid var(--border);border-radius:8px;background:var(--bg)">
+            {% for cat_name, cat_techs in tech_by_category.items() %}
+            <div class="tech-category" style="width:100%;color:var(--text2);font-size:0.75rem;font-family:'JetBrains Mono',monospace;margin-top:0.25rem">{{ cat_name }}</div>
+            {% for tech in cat_techs %}
+            <label class="tech-item" data-name="{{ tech.name|lower }}" style="display:inline-flex;align-items:center;gap:0.3rem;padding:0.2rem 0.5rem;border:1px solid var(--border);border-radius:8px;font-size:0.8rem;cursor:pointer">
+              <input type="checkbox" name="technologies" value="{{ tech.id }}" data-label="{{ tech.name }}" class="tech-cb"> {{ tech.name }}
+            </label>
+            {% endfor %}
+            {% endfor %}
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Нужные роли</label>
+          <div id="rolesList" style="display:flex;flex-wrap:wrap;gap:0.4rem">
+            {% for role in roles %}
+            <label style="display:inline-flex;align-items:center;gap:0.3rem;padding:0.25rem 0.55rem;border:1px solid var(--border);border-radius:8px;font-size:0.8rem;cursor:pointer">
+              <input type="checkbox" name="roles" value="{{ role.id }}" data-label="{{ role.label }}" class="role-cb"> {{ role.label }}
+            </label>
+            {% endfor %}
+          </div>
+          <div style="color:var(--text2);font-size:0.78rem;margin-top:0.35rem">Отметьте роли, которые нужны в команде. (Количество слотов — в разработке.)</div>
+        </div>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:1rem">
+          <button type="submit" name="action" value="publish" class="btn btn-primary"><svg class="icon"><use href="#fa-rocket"></use></svg> Опубликовать</button>
+          <button type="submit" name="action" value="draft" class="btn btn-secondary" formnovalidate>Сохранить черновик</button>
+          <a href="{{ url_for('ideas_feed') }}" class="btn btn-secondary">Отмена</a>
+        </div>
+      </form>
+    </div>
+
+    <aside>
+      <div class="card" style="padding:1rem;position:sticky;top:80px">
+        <div style="font-family:'JetBrains Mono',monospace;color:var(--text2);font-size:0.8rem;margin-bottom:0.5rem">Предпросмотр карточки</div>
+        <div class="card" style="padding:1rem;border:1px solid var(--border);background:var(--bg)">
+          <h3 id="pTitle" style="margin:0 0 0.25rem;font-size:1.05rem">Название проекта</h3>
+          <div id="pDesc" style="color:var(--text2);font-size:0.9rem;line-height:1.4;min-height:2.6em">Описание проекта появится здесь…</div>
+          <div id="pTags" style="display:flex;flex-wrap:wrap;gap:0.3rem;margin:0.5rem 0"></div>
+          <div style="margin:0.4rem 0">
+            <div style="font-size:0.75rem;color:var(--text2);font-family:'JetBrains Mono',monospace;margin-bottom:0.25rem">собрано 0 из <span id="pM">0</span></div>
+            <div class="team-bar" id="pBar"><div class="team-bar-seg"></div></div>
+          </div>
+          <div id="pRoles" style="font-size:0.8rem;color:var(--need);font-family:'JetBrains Mono',monospace;min-height:1.2em"></div>
+          <div id="pGh" style="margin-top:0.4rem;font-size:0.85rem;color:var(--text2)"></div>
+          <div style="margin-top:0.6rem"><span class="btn btn-primary btn-sm" style="pointer-events:none">Откликнуться</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+<style>@media(max-width:900px){.page-grid{grid-template-columns:1fr!important}}</style>
+<script nonce="{{ csp_nonce() }}">
+function filterTechs(q){q=(q||'').toLowerCase().trim(); document.querySelectorAll('.tech-item').forEach(el=>{el.style.display=(!q||el.dataset.name.includes(q))?'':'none';}); document.querySelectorAll('.tech-category').forEach(el=>{el.style.display=q?'none':'';});}
+function updatePreview(){
+  const title=document.getElementById('fTitle').value.trim()||'Название проекта';
+  const desc=document.getElementById('fDesc').value.trim()||'Описание проекта появится здесь…';
+  document.getElementById('pTitle').textContent=title;
+  document.getElementById('pDesc').textContent=desc.length>140?desc.slice(0,140)+'…':desc;
+  const tags=[...document.querySelectorAll('.tech-cb:checked')].map(x=>x.dataset.label).slice(0,6);
+  document.getElementById('pTags').innerHTML=tags.map(t=>'<span class="tag" style="font-size:0.7rem;padding:0.1rem 0.4rem">'+t+'</span>').join('');
+  const roles=[...document.querySelectorAll('.role-cb:checked')].map(x=>x.dataset.label);
+  const m=roles.length||0; document.getElementById('pM').textContent=m||0;
+  const bar=document.getElementById('pBar'); bar.innerHTML='';
+  const segs=Math.max(m,1); for(let i=0;i<segs;i++){const d=document.createElement('div'); d.className='team-bar-seg'; bar.appendChild(d);} 
+  document.getElementById('pRoles').textContent=roles.length?('нужны: '+roles.slice(0,4).join(', ')):'';
+  const gh=document.getElementById('fGithub').value.trim();
+  document.getElementById('pGh').innerHTML=gh?('<svg class="icon"><use href="#fa-github"></use></svg> '+gh.replace(/^https?:\/\//,'')):'';
+}
+['fTitle','fDesc','fGithub'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('input', updatePreview);});
+document.querySelectorAll('.tech-cb,.role-cb').forEach(el=>el.addEventListener('change', updatePreview));
+document.getElementById('btnPull').addEventListener('click', async function(){
+  const url=document.getElementById('fGithub').value.trim();
+  const m=url.match(/github\.com\/([^\/]+)\/([^\/#?]+)/i);
+  if(!m){alert('Укажите ссылку вида https://github.com/owner/repo'); return;}
+  this.disabled=true; this.textContent='...';
+  try{
+    const r=await fetch('https://api.github.com/repos/'+m[1]+'/'+m[2].replace(/\.git$/,''));
+    if(!r.ok) throw 0; const d=await r.json();
+    if(d.name && !document.getElementById('fTitle').value) document.getElementById('fTitle').value=d.name;
+    if(d.description && !document.getElementById('fDesc').value) document.getElementById('fDesc').value=d.description;
+    updatePreview();
+  }catch(e){alert('Не удалось подтянуть данные репозитория');}
+  this.disabled=false; this.textContent='Подтянуть';
+});
+updatePreview();
+</script>
+{% endblock %}

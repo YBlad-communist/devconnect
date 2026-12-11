@@ -1,0 +1,27 @@
+﻿# Production dependencies
+Flask>=3.1.1,<3.2
+Flask-SQLAlchemy>=3.1,<3.2
+Flask-Login>=0.6,<0.7
+Flask-Limiter>=3.8,<3.9
+Flask-Talisman>=1.1,<1.2
+Flask-SocketIO>=5.3,<5.4
+Flask-Caching>=2.3,<2.4
+Werkzeug>=3.1.6,<3.2
+SQLAlchemy>=2.0,<2.1
+psycopg2-binary>=2.9,<2.10
+redis>=5.2,<5.3
+gunicorn>=23.0,<23.1
+python-dotenv>=1.2.2
+alembic>=1.14,<1.15
+nh3[security]>=0.2.18
+celery>=5.4,<5.5
+prometheus-flask-exporter>=0.23,<0.24
+python-json-logger>=2.0,<2.1
+eventlet>=0.40.3
+# dnspython 2.9.2 fixes CVE-2026-114605 / CVE-2026-128089 (pulled in by eventlet).
+# Production/Linux must use the fixed release; some Windows dev mirrors only
+# expose 2.8.0, so keep a separate floor there (Windows is dev-only).
+dnspython>=2.9.2; sys_platform != "win32"
+dnspython>=2.8.0; sys_platform == "win32"
+boto3>=1.34,<1.35
+sentry-sdk[flask]>=2.8.0

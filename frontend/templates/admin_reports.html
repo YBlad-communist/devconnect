@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1><svg class="icon" style="color:var(--primary)"><use href="#fa-exclamation-triangle"></use></svg> Жалобы</h1>
+<p><a href="{{ url_for('admin') }}">← Админка</a></p>
+<div class="card">
+{% if reports %}
+<table class="table">
+<thead><tr><th>ID</th><th>Кто</th><th>На что</th><th>Причина</th><th>Статус</th><th>Дата</th><th>Действия</th></tr></thead>
+<tbody>
+{% for r in reports %}
+<tr>
+<td>{{ r.id }}</td>
+<td>{{ r.reporter_id }}</td>
+<td>{{ r.target_type }} #{{ r.target_id }}</td>
+<td>{{ r.reason }}</td>
+<td>{{ r.status }}</td>
+<td>{{ r.created_at }}</td>
+<td>
+<form method="POST" action="{{ url_for('admin_report_close', report_id=r.id) }}" style="display:inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm">Закрыто</button></form>
+<form method="POST" action="{{ url_for('admin_report_hide', report_id=r.id) }}" style="display:inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm">Скрыть</button></form>
+<form method="POST" action="{{ url_for('admin_report_ban', report_id=r.id) }}" style="display:inline"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-danger">Забанить</button></form>
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}<p>Жалоб пока нет.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% macro user_avatar(user, size='md') %}
+{%- set sizes = {'xs': 24, 'sm': 32, 'md': 40, 'lg': 48, 'xl': 72} -%}
+{%- set px = sizes.get(size, 40) -%}
+<img src="{{ user.avatar }}" class="avatar avatar-{{ size }}" style="width:{{ px }}px;height:{{ px }}px" alt="{{ user.username }}">
+{% endmacro %}

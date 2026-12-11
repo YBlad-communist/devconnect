@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Правила / Rules{% endblock %}
+{% block content %}
+<div class="card" style="max-width:860px;margin:0 auto">
+<h1>Правила сообщества / Community rules</h1>
+<p><strong>Черновик:</strong> показать юристу и сверить с требованиями закона о персональных данных. <strong>Draft:</strong> review with a lawyer.</p>
+<h2>Русский</h2>
+<ul>
+<li>Будьте уважительны. Не оскорбляйте, не травите и не дискриминируйте.</li>
+<li>Нельзя спам, массовые нецелевые сообщения и рекламный флуд.</li>
+<li>Нельзя вредоносные ссылки, фишинг, вредоносные файлы и обход защиты.</li>
+<li>Нельзя чужие данные: паспорта, карты, пароли, переписки, контакты, фото без согласия.</li>
+<li>Нельзя незаконный контент, авторские материалы без права использования.</li>
+<li>Нажимая «Пожаловаться», вы сообщаете администратору о нарушении.</li>
+<li><strong>Окончательный список запрещённого контента будет уточнён после бета-теста.</strong></li>
+</ul>
+<h2>English</h2>
+<ul>
+<li>Be respectful. No harassment, bullying, or discrimination.</li>
+<li>No spam, mass unsolicited messages, or ad-spam.</li>
+<li>No malicious links, phishing, malware, or protection bypass.</li>
+<li>No others' personal data: documents, cards, passwords, correspondence, contacts, photos without consent.</li>
+<li>No illegal content or copyrighted material used without rights.</li>
+<li>Use “Report” to tell moderators about violations.</li>
+<li><strong>The final prohibited-content list will be confirmed after beta testing.</strong></li>
+</ul>
+<p>Контакт / Contact: <a href="mailto:{{ contact_email }}">{{ contact_email or 'CONTACT_EMAIL not set' }}</a></p>
+</div>
+{% endblock %}

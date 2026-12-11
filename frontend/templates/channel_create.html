@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ t('channel.create_title') }}{% endblock %}
+{% block content %}
+<div style="max-width:600px;margin:0 auto">
+    <div class="card">
+        <div class="card-header"><svg class="icon" style="color:var(--primary)"><use href="#fa-plus-circle"></use></svg> {{ t('channel.create') }}</div>
+        <div style="padding:1.5rem">
+            <form method="POST" action="{{ url_for('channel_create') }}" enctype="multipart/form-data">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label class="form-label">{{ t('channel.address') }} *</label>
+                    <input type="text" name="name" class="form-control" placeholder="python_news" required pattern="[a-zA-Z0-9_-]+" maxlength="50">
+                    <div style="font-size:0.75rem;color:var(--text3);margin-top:0.25rem">{{ t('channel.address_hint') }}</div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">{{ t('channel.title') }} *</label>
+                    <input type="text" name="title" class="form-control" placeholder="Python News" required maxlength="100">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">{{ t('channel.description') }}</label>
+                    <textarea name="description" class="form-control" rows="3" placeholder="{{ t('channel.description_ph') }}"></textarea>
+                </div>
+
+                <input type="hidden" name="type" value="public">
+
+                <div class="form-group">
+                    <label class="form-label">{{ t('channel.avatar') }}</label>
+                    <input type="file" name="avatar" class="form-control" accept="image/*" onchange="validateFileSize(this, 5*1024*1024)">
+                </div>
+
+                <div style="display:flex;gap:0.75rem;margin-top:1.5rem">
+                    <button type="submit" class="btn btn-primary" style="flex:1"><svg class="icon"><use href="#fa-rocket"></use></svg> {{ t('channel.create_btn') }}</button>
+                    <a href="{{ url_for('channels_list') }}" class="btn btn-secondary">{{ t('channel.cancel') }}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

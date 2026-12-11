@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <meta name="google" content="notranslate">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}DevConnect{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}" nonce="{{ csp_nonce() }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=dc1" nonce="{{ csp_nonce() }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/devconnect.css') }}?v=dc1" nonce="{{ csp_nonce() }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+{% include '_icons.html' %}
+
+<div class="bg-canvas" aria-hidden="true"></div>
+
+<nav class="navbar">
+    <a href="{{ url_for('index') }}" class="navbar-brand">&lt;devconnect/&gt;</a>
+
+    {% if current_user.is_authenticated %}
+    <div class="navbar-search" id="desktopSearchWrap">
+        <form action="{{ url_for('search') }}" method="GET">
+            <svg class="icon search-icon"><use href="#fa-search"></use></svg>
+            <input type="text" name="q" placeholder="{{ t('nav.search_placeholder') }}" value="{{ request.args.get('q', '') }}">
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- Language toggle lives at navbar root so it stays visible on mobile
+         (the whole .navbar-actions block is hidden below 768px). -->
+    <a class="lang-toggle" href="{{ url_for('set_language', code='ru') if lang == 'en' else url_for('set_language', code='en') }}"
+       title="{{ 'Русский' if lang == 'en' else 'English' }}"
+       style="display:inline-flex;align-items:center;justify-content:center;padding:0.45rem;border-radius:8px;opacity:.9;margin-left:0.25rem;min-width:44px;min-height:44px">
+        {% if lang == 'en' %}
+        <svg viewBox="0 0 60 36" width="26" height="16" aria-hidden="true" style="border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.25)"><rect width="60" height="36" fill="#012169"/><path d="M0,0 L60,36 M60,0 L0,36" stroke="#fff" stroke-width="7"/><path d="M0,0 L60,36 M60,0 L0,36" stroke="#C8102E" stroke-width="3"/><path d="M0,18 L60,18 M30,0 L30,36" stroke="#fff" stroke-width="11"/><path d="M0,18 L60,18 M30,0 L30,36" stroke="#C8102E" stroke-width="6"/></svg>
+        {% else %}
+        <svg viewBox="0 0 60 36" width="26" height="16" aria-hidden="true" style="border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.25)"><rect width="60" height="12" fill="#fff"/><rect y="12" width="60" height="12" fill="#0039A6"/><rect y="24" width="60" height="12" fill="#D52B1E"/></svg>
+        {% endif %}
+    </a>
+
+    <div class="navbar-actions">
+        {% if current_user.is_authenticated %}
+        {% if features.posts %}
+        <a href="{{ url_for('feed') }}" class="nav-btn {% if request.endpoint == 'feed' %}text-primary{% endif %}" title="{{ t('nav.feed') }}">
+            <svg class="icon"><use href="#fa-home"></use></svg>
+        </a>
+        {% endif %}
+        <a href="{{ url_for('ideas_feed') }}" class="nav-btn {% if request.endpoint == 'ideas_feed' %}text-primary{% endif %}" title="{{ t('nav.ideas') }}">
+            <svg class="icon"><use href="#fa-lightbulb"></use></svg>
+        </a>
+        <a href="{{ url_for('channels_list') }}" class="nav-btn {% if request.endpoint == 'channels_list' %}text-primary{% endif %}" title="{{ t('nav.channels') }}">
+            <svg class="icon"><use href="#fa-users"></use></svg>
+        </a>
+        {% if features.news %}
+        <a href="{{ url_for('news_feed') }}" class="nav-btn {% if request.endpoint == 'news_feed' %}text-primary{% endif %}" title="News">
+            <svg class="icon"><use href="#fa-newspaper"></use></svg>
+        </a>
+        {% endif %}
+        <a href="{{ url_for('chats') }}" class="nav-btn {% if request.endpoint == 'chats' %}text-primary{% endif %}" title="{{ t('nav.chats') }}">
+            <svg class="icon"><use href="#fa-comments"></use></svg>
+        </a>
+        <a href="{{ url_for('notifications') }}" class="nav-btn {% if request.endpoint == 'notifications' %}text-primary{% endif %}" title="{{ t('nav.notifications') }}">
+            <svg class="icon"><use href="#fa-bell"></use></svg>
+            {% set unread_count = current_user.notifications.filter_by(read=False).count() %}
+            {% if unread_count > 0 %}
+            <span class="badge">{{ unread_count if unread_count < 100 else '99+' }}</span>
+            {% endif %}
+        </a>
+        <a href="{{ url_for('profile', username=current_user.username) }}" class="nav-avatar-link">
+            <img src="{{ current_user.avatar }}" class="nav-avatar" alt="{{ current_user.username }}">
+        </a>
+        {% if current_user.is_moderator() %}
+        <a href="{{ url_for('admin_dashboard') }}" class="nav-btn {% if request.endpoint == 'admin_dashboard' %}text-primary{% endif %}" title="{{ t('nav.admin') }}">
+            <svg class="icon"><use href="#fa-shield-halved"></use></svg>
+        </a>
+        {% endif %}
+        <form method="post" action="{{ url_for('logout') }}" class="logout-form" title="{{ t('nav.sign_out') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="nav-btn logout-btn">
+                <svg class="icon"><use href="#fa-sign-out-alt"></use></svg>
+            </button>
+        </form>
+        {% else %}
+        <a href="{{ url_for('login') }}" class="btn btn-ghost btn-sm">{{ t('nav.sign_in') }}</a>
+        <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">{{ t('nav.sign_up') }}</a>
+        {% endif %}
+    </div>
+</nav>
+
+{% if current_user.is_authenticated %}
+<nav class="bottom-nav">
+    <div class="bottom-nav-items">
+        {% if features.posts %}
+        <a href="{{ url_for('feed') }}" class="bottom-nav-item {% if request.endpoint == 'feed' %}active{% endif %}">
+            <svg class="icon"><use href="#fa-home"></use></svg><span>{{ t('nav.feed') }}</span>
+        </a>
+        {% endif %}
+        <a href="{{ url_for('ideas_feed') }}" class="bottom-nav-item {% if request.endpoint == 'ideas_feed' %}active{% endif %}">
+            <svg class="icon"><use href="#fa-lightbulb"></use></svg><span>{{ t('nav.ideas') }}</span>
+        </a>
+        <a href="{{ url_for('channels_list') }}" class="bottom-nav-item {% if request.endpoint == 'channels_list' %}active{% endif %}">
+            <svg class="icon"><use href="#fa-users"></use></svg><span>{{ t('nav.channels') }}</span>
+        </a>
+        {% if features.news %}
+        <a href="{{ url_for('news_feed') }}" class="bottom-nav-item {% if request.endpoint == 'news_feed' %}active{% endif %}">
+            <svg class="icon"><use href="#fa-newspaper"></use></svg><span>News</span>
+        </a>
+        {% endif %}
+        <a href="{{ url_for('search') }}" class="bottom-nav-item {% if request.endpoint == 'search' %}active{% endif %}">
+            <svg class="icon"><use href="#fa-search"></use></svg><span>{{ t('bottom.search') }}</span>
+        </a>
+        <a href="{{ url_for('chats') }}" class="bottom-nav-item {% if request.endpoint == 'chats' %}active{% endif %}">
+            <svg class="icon"><use href="#fa-comments"></use></svg><span>{{ t('nav.chats') }}</span>
+        </a>
+        <a href="{{ url_for('notifications') }}" class="bottom-nav-item {% if request.endpoint == 'notifications' %}active{% endif %}">
+            <svg class="icon"><use href="#fa-bell"></use></svg>
+            {% set unc = current_user.notifications.filter_by(read=False).count() %}
+            {% if unc > 0 %}<span class="badge">{{ unc }}</span>{% endif %}
+            <span>{{ t('bottom.events') }}</span>
+        </a>
+        <a href="{{ url_for('profile', username=current_user.username) }}" class="bottom-nav-item {% if request.endpoint == 'profile' and request.view_args.get('username') == current_user.username %}active{% endif %}">
+            <svg class="icon"><use href="#fa-user"></use></svg><span>{{ t('bottom.profile') }}</span>
+        </a>
+    </div>
+</nav>
+{% endif %}
+
+<main>
+<div class="container">
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div style="margin-bottom:1rem">
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category if category != 'message' else 'info' }}">
+                <svg class="icon"><use href="#{% if category == 'success' %}fa-check-circle{% elif category == 'error' or category == 'danger' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></use></svg>
+                {{ message }}
+                <button class="alert-close" data-act-base="dismiss-alert">
+                    <svg class="icon"><use href="#fa-times"></use></svg>
+                </button>
+            </div>
+        {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+</div>
+</main>
+
+<div class="img-modal" id="imgModal" style="display:none" data-act-base="close-img-modal">
+    <button class="img-modal-close"><svg class="icon"><use href="#fa-times"></use></svg></button>
+    <img id="imgModalSrc" src="" alt="">
+</div>
+
+<div class="img-modal" id="codeModal" style="display:none;flex-direction:column;padding:1.25rem;align-items:stretch" data-act-base="close-code-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:0.75rem">
+        <div style="font-weight:700;color:var(--text)" id="codeModalTitle">Code</div>
+        <button class="img-modal-close" style="position:static" data-act-base="close-code-modal"><svg class="icon"><use href="#fa-times"></use></svg></button>
+    </div>
+    <pre id="codeModalContent" style="flex:1;overflow:auto;background:#0a0a14;border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;color:#c9d1d9;font-family:Consolas,Monaco,'Courier New',monospace;font-size:0.8rem;line-height:1.5;white-space:pre;max-height:70vh;margin:0"></pre>
+</div>
+
+<div class="context-menu" id="contextMenu" style="display:none"></div>
+
+<div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+<script nonce="{{ csp_nonce() }}">
+const CSRF = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+const I18N = {{ js_strings|tojson }};
+
+async function api(url, method = 'POST', data = null, isJson = false) {
+    const opts = { method, headers: { 'X-CSRFToken': CSRF } };
+    if (data && !isJson) {
+        const fd = new URLSearchParams();
+        fd.append('_csrf_token', CSRF);
+        for (const [k, v] of Object.entries(data)) fd.append(k, v);
+        opts.body = fd;
+        opts.headers['Content-Type'] = 'application/x-www-form-urlencoded';
+    } else if (data && isJson) {
+        opts.body = JSON.stringify({ ...data, _csrf_token: CSRF });
+        opts.headers['Content-Type'] = 'application/json';
+    }
+    try { return await fetch(url, opts).then(r => r.json()); } catch (e) { return null; }
+}
+
+setTimeout(() => {
+    document.querySelectorAll('.alert').forEach(a => {
+        a.style.transition = 'opacity 0.4s, max-height 0.4s';
+        a.style.opacity = '0'; a.style.maxHeight = '0';
+        setTimeout(() => a.remove(), 400);
+    });
+}, 4000);
+
+document.addEventListener('click', (e) => {
+    // Delegated handlers replace inline on* attributes blocked by the CSP.
+    const actEl = e.target.closest('[data-act-base]');
+    if (actEl) {
+        switch (actEl.dataset.actBase) {
+            case 'dismiss-alert': actEl.parentElement.remove(); break;
+            case 'close-img-modal': document.getElementById('imgModal').style.display = 'none'; break;
+            case 'close-code-modal':
+                if (actEl.id === 'codeModal' && e.target !== actEl) break;
+                document.getElementById('codeModal').style.display = 'none';
+                break;
+        }
+    }
+    if (!e.target.closest('#contextMenu')) {
+        document.getElementById('contextMenu').style.display = 'none';
+    }
+});
+
+function escHtml(s) {
+    return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function openImage(src) {
+    document.getElementById('imgModalSrc').src = src;
+    document.getElementById('imgModal').style.display = 'flex';
+}
+
+function showToast(content, link = '', type = 'info') {
+    const stack = document.getElementById('toastStack');
+    if (!stack) return;
+    const t = document.createElement('div');
+    t.className = `toast toast-${type}`;
+    const icon = type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-comment-dots';
+    t.innerHTML = `
+        <div class="toast-icon"><svg class="icon"><use href="#${icon}"></use></svg></div>
+        <div class="toast-body">
+            <div class="toast-text">${String(content || '').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+            ${link ? `<a class="toast-link" href="${link}">${I18N['js.open']}</a>` : ''}
+        </div>
+        <button class="toast-close" aria-label="Close"><svg class="icon"><use href="#fa-times"></use></svg></button>
+    `;
+    t.querySelector('.toast-close')?.addEventListener('click', () => t.remove());
+    stack.appendChild(t);
+    setTimeout(() => { t.classList.add('toast-hide'); }, 4200);
+    setTimeout(() => { t.remove(); }, 4700);
+}
+
+let __notifAfterId = 0;
+async function pollToastNotifications() {
+    try {
+        const r = await fetch(`/api/notifications/poll?type=message&limit=5&after_id=${__notifAfterId}`);
+        const data = await r.json();
+        if (data && Array.isArray(data.items) && data.items.length) {
+            data.items.forEach(n => showToast(n.content, n.link, 'info'));
+            __notifAfterId = Math.max(__notifAfterId, data.max_id || __notifAfterId);
+        }
+    } catch (e) {}
+}
+
+const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB (code + archives)
+function validateFileSize(input, maxSize) {
+    if (input.files && input.files.length) {
+        const file = input.files[0];
+        const limit = maxSize || MAX_FILE_SIZE;
+        if (file.size > limit) {
+            alert(`File "${file.name}" is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum: ${(limit / 1024 / 1024)} MB`);
+            input.value = '';
+            return false;
+        }
+    }
+    return true;
+}
+
+function formatFileSize(bytes) {
+    if (!bytes && bytes !== 0) return '';
+    if (bytes >= 1024 * 1024 * 1024) return (bytes / 1024 / 1024 / 1024).toFixed(1) + ' GB';
+    if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+    if (bytes >= 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return bytes + ' B';
+}
+
+async function previewCode(url) {
+    const name = url.split('/').pop();
+    const modal = document.getElementById('codeModal');
+    const content = document.getElementById('codeModalContent');
+    const title = document.getElementById('codeModalTitle');
+    title.textContent = name;
+    content.textContent = 'Loading...';
+    modal.style.display = 'flex';
+    try {
+        const r = await fetch('/api/file/preview?p=' + encodeURIComponent(name));
+        if (!r.ok) { content.textContent = (I18N['code.preview_error'] || 'Failed to load preview'); return; }
+        content.textContent = await r.text();
+    } catch (e) {
+        content.textContent = (I18N['code.preview_error'] || 'Failed to load preview');
+    }
+}
+</script>
+{% if current_user.is_authenticated %}
+<script nonce="{{ csp_nonce() }}">
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+        pollToastNotifications();
+        setInterval(pollToastNotifications, 2500);
+    }, 800);
+});
+</script>
+{% endif %}
+{% block extra_js %}{% endblock %}
+<footer class="site-footer" style="max-width:1100px;margin:2rem auto 0;padding:1rem;border-top:1px solid var(--border);color:var(--text3);font-size:0.85rem">
+<a href="{{ url_for('rules') }}">Правила / Rules</a> · <a href="{{ url_for('privacy') }}">Конфиденциальность / Privacy</a>
+</footer>
+</body>
+</html>

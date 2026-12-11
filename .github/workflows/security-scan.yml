@@ -1,0 +1,42 @@
+name: security-scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history for secret scanning
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pip-audit bandit semgrep
+
+      - name: pip-audit (known-vulnerable libraries)
+        run: pip-audit -r requirements.txt || true
+
+      - name: bandit
+        run: bandit -r app.py module.py database.py celery_app.py i18n.py || true
+
+      - name: semgrep (owasp + python + secrets)
+        run: |
+          semgrep scan --config p/owasp-top-ten --config p/python --config p/secrets \
+            --config p/javascript --config p/typescript --metrics off . || true
+
+      - name: gitleaks (full history secret scan)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

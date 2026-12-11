@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Политика конфиденциальности / Privacy{% endblock %}
+{% block content %}
+<div class="card" style="max-width:860px;margin:0 auto">
+<h1>Политика конфиденциальности / Privacy policy</h1>
+<p><strong>Черновик:</strong> показать юристу и сверить с требованиями закона о персональных данных. <strong>Draft:</strong> review with a lawyer.</p>
+<h2>Русский</h2>
+<ul>
+<li><strong>Собираем:</strong> email, имя/ник, GitHub-логин при входе через GitHub, профиль, загруженные файлы, сообщения, жалобы, технические логи.</li>
+<li><strong>Зачем:</strong> регистрация и вход, работа профиля/чатов/проектов, модерация, безопасность, поддержка.</li>
+<li><strong>Храним:</strong> пока аккаунт активен и для безопасности/модерации; жалобы хранятся до обработки; backup-срок зависит от оператора.</li>
+<li><strong>Удалить аккаунт:</strong> через настройки профиля, если доступно, или написать администратору; остатки могут храниться в backup до очистки.</li>
+<li><strong>Контакт:</strong> <a href="mailto:{{ contact_email }}">{{ contact_email or 'CONTACT_EMAIL not set' }}</a>.</li>
+</ul>
+<h2>English</h2>
+<ul>
+<li><strong>Collect:</strong> email, username, GitHub login when using GitHub OAuth, profile data, uploaded files, messages, reports, technical logs.</li>
+<li><strong>Purpose:</strong> auth, profile/chats/projects, moderation, security, support.</li>
+<li><strong>Retention:</strong> while the account is active and for security/moderation; reports until processed; backups per operator policy.</li>
+<li><strong>Delete account:</strong> via profile settings where available, or contact an administrator; backup copies may remain until cleanup.</li>
+<li><strong>Contact:</strong> <a href="mailto:{{ contact_email }}">{{ contact_email or 'CONTACT_EMAIL not set' }}</a>.</li>
+</ul>
+</div>
+{% endblock %}

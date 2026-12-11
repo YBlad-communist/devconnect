@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}{{ idea.title }} — DevConnect{% endblock %}
+{% block content %}
+<div style="max-width:1100px;margin:0 auto">
+  <a href="{{ url_for('ideas_feed') }}" style="color:var(--text2);text-decoration:none;font-size:0.9rem">&larr; К проектам</a>
+  <div class="page-grid" style="margin-top:0.75rem;grid-template-columns:1fr 340px">
+    <div style="display:flex;flex-direction:column;gap:1rem">
+      <div class="card" style="padding:1.25rem">
+        <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;flex-wrap:wrap">
+          <div style="flex:1;min-width:240px">
+            <h1 style="margin:0 0 0.5rem;font-size:1.6rem">{{ idea.title }}</h1>
+            <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.75rem">
+              {% if idea.project_type %}<span class="tag" style="font-size:0.75rem;padding:0.15rem 0.45rem">{{ project_type_labels.get(idea.project_type, idea.project_type) }}</span>{% endif %}
+              {% set status_colors = {'draft':'#8b95a5','open':'#5eead4','in_progress':'#60a5fa','completed':'#a78bfa','archived':'#8b95a5'} %}
+              <span class="tag" style="font-size:0.75rem;padding:0.15rem 0.45rem;color:{{ status_colors.get(idea.status,'#8b95a5') }};border-color:{{ status_colors.get(idea.status,'#8b95a5') }}">{{ idea_status_labels.get(idea.status, idea.status) }}</span>
+              {% for tech in idea.technologies %}
+              <span class="tag" style="font-size:0.75rem;padding:0.15rem 0.45rem">{{ tech.name }}</span>
+              {% endfor %}
+            </div>
+            <div style="color:var(--text2);font-size:0.85rem;margin-bottom:0.75rem">
+              {% if idea.author.is_viewable %}
+              <a href="{{ url_for('profile', username=idea.author.username) }}" style="color:var(--text);text-decoration:none;font-family:'JetBrains Mono',monospace">{{ idea.author.display_name }}</a>
+              {% else %}<span style="font-family:'JetBrains Mono',monospace">{{ idea.author.display_name }}</span>{% endif %}
+              · {{ idea.created_at.strftime('%d.%m.%Y') }}
+            </div>
+          </div>
+          {% if idea.is_author %}
+          <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+            <a href="{{ url_for('idea_edit', idea_id=idea.id) }}" class="btn btn-secondary btn-sm"><svg class="icon"><use href="#fa-edit"></use></svg></a>
+            <form method="POST" action="{{ url_for('idea_delete', idea_id=idea.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Удалить проект?')"><svg class="icon"><use href="#fa-trash"></use></svg></button></form>
+          </div>
+          {% endif %}
+        </div>
+        <div style="color:var(--text);line-height:1.7;white-space:pre-wrap">{{ idea.description }}</div>
+        {% if idea.is_author %}
+        <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;gap:0.4rem;flex-wrap:wrap">
+          {% for st in idea_statuses %}{% if st != 'draft' or idea.status == 'draft' %}{% if st not in ('archived',) %}
+          <form method="POST" action="{{ url_for('idea_set_status', idea_id=idea.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="status" value="{{ st }}"><button type="submit" class="btn btn-sm btn-secondary" {% if idea.status==st %}disabled{% endif %}>{{ idea_status_labels.get(st, st) }}</button></form>
+          {% endif %}{% endif %}{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="card" style="padding:1.25rem">
+        <div class="card-header" style="padding:0 0 0.75rem;margin-bottom:0.75rem;border-bottom:1px solid var(--border)"><svg class="icon"><use href="#fa-github"></use></svg> из GitHub</div>
+        {% if idea.github_url %}
+        <a href="{{ idea.github_url }}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:0.5rem;color:var(--accent);text-decoration:none;font-family:'JetBrains Mono',monospace"><svg class="icon"><use href="#fa-github"></use></svg> {{ idea.github_url }}</a>
+        {% elif idea.author.github_username %}
+        <a href="https://github.com/{{ idea.author.github_username }}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:0.5rem;color:var(--accent);text-decoration:none;font-family:'JetBrains Mono',monospace"><svg class="icon"><use href="#fa-github"></use></svg> @{{ idea.author.github_username }}</a>
+        <div id="githubRepos" style="margin-top:0.75rem;color:var(--text2);font-size:0.9rem">Загрузка…</div>
+        {% else %}
+        <div style="color:var(--text2)">Ссылка на GitHub не указана.</div>
+        {% endif %}
+      </div>
+
+      {% if pending_requests %}
+      <div class="card" style="padding:1.25rem">
+        <div class="card-header" style="padding:0 0 0.75rem;margin-bottom:0.75rem;border-bottom:1px solid var(--border)">Заявки ({{ pending_requests|length }})</div>
+        {% for req in pending_requests %}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid var(--border);flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:0.5rem"><img src="{{ req.user.avatar }}" style="width:28px;height:28px;border-radius:50%"><a href="{{ url_for('profile', username=req.user.username) }}" style="color:var(--text);text-decoration:none;font-family:'JetBrains Mono',monospace">{{ req.user.username }}</a></div>
+          <div style="display:flex;gap:0.4rem">
+            <form method="POST" action="{{ url_for('idea_approve_join', idea_id=idea.id, user_id=req.user.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-primary btn-sm">Принять</button></form>
+            <form method="POST" action="{{ url_for('idea_reject_join', idea_id=idea.id, user_id=req.user.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-secondary btn-sm">Отклонить</button></form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <aside style="display:flex;flex-direction:column;gap:1rem">
+      <div class="card" style="padding:1.1rem">
+        <div style="font-family:'JetBrains Mono',monospace;font-weight:700;margin-bottom:0.5rem">Команда {{ team_stats.n }} из {{ team_stats.m if team_stats.m>0 else team_stats.approved }}</div>
+        {% set mbar = team_stats.m if team_stats.m>0 else 1 %}
+        <div class="team-bar" style="margin-bottom:0.75rem">
+          {% for i in range(mbar) %}<div class="team-bar-seg {% if i < team_stats.n %}filled{% endif %}"></div>{% endfor %}
+        </div>
+        {% if idea.roles_needed|length > 0 %}
+        <div style="margin-bottom:0.75rem">
+          <div style="color:var(--text2);font-size:0.85rem;margin-bottom:0.35rem;font-family:'JetBrains Mono',monospace">Свободные роли</div>
+          <div style="display:flex;flex-direction:column;gap:0.4rem">
+            {% for role in idea.roles_needed %}
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem">
+              <span style="color:var(--need);font-family:'JetBrains Mono',monospace;font-size:0.85rem">{{ role.label }}</span>
+              {% if current_user.is_authenticated and not idea.is_author and not idea.user_is_member and not idea.has_pending %}
+              <form method="POST" action="{{ url_for('idea_join_request', idea_id=idea.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-secondary btn-sm">Отклик</button></form>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <div style="display:flex;flex-direction:column;gap:0.5rem">
+          {% if idea.chat_id and (idea.is_author or idea.user_is_member) %}
+          <a href="{{ url_for('chats') }}" onclick="window.location.href='/chats?chat={{ idea.chat_id }}';return false" class="btn btn-primary w-100"><svg class="icon"><use href="#fa-comments"></use></svg> Чат проекта</a>
+          {% elif idea.has_pending %}
+          <form method="POST" action="{{ url_for('idea_cancel_join', idea_id=idea.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-secondary w-100">Отменить заявку</button></form>
+          {% elif current_user.is_authenticated and not idea.is_author %}
+          <form method="POST" action="{{ url_for('idea_join_request', idea_id=idea.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-primary w-100">Откликнуться</button></form>
+          {% elif not current_user.is_authenticated %}
+          <a href="{{ url_for('login') }}" class="btn btn-primary w-100">Откликнуться</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card" style="padding:1.1rem">
+        <div style="font-family:'JetBrains Mono',monospace;font-weight:700;margin-bottom:0.5rem">Участники</div>
+        <div style="display:flex;flex-direction:column;gap:0.45rem">
+          {% for member in members %}
+          <a href="{{ url_for('profile', username=member.username) }}" style="display:flex;align-items:center;gap:0.5rem;text-decoration:none;color:var(--text)">
+            <img src="{{ member.avatar }}" style="width:24px;height:24px;border-radius:50%"><span style="font-family:'JetBrains Mono',monospace;font-size:0.85rem">{{ member.display_name }}</span>{% if member.id==idea.author_id %}<span style="color:var(--need);font-size:0.75rem">★</span>{% endif %}
+          </a>
+          {% else %}<div style="color:var(--text2);font-size:0.85rem">Пока только автор.</div>{% endfor %}
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% if idea.author.github_username and not idea.github_url %}
+<script nonce="{{ csp_nonce() }}">
+(async function(){try{const r=await fetch('/api/github/{{ idea.author.github_username }}'); const d=await r.json(); const el=document.getElementById('githubRepos'); if(d&&d.repos&&d.repos.length){el.innerHTML=d.repos.slice(0,4).map(x=>'<div style="padding:0.4rem 0;border-bottom:1px solid var(--border)"><a href="'+x.url+'" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none;font-family:JetBrains Mono,monospace">'+x.name+'</a></div>').join('');} else {el.textContent='Репозитории не найдены.';}}catch(e){var el=document.getElementById('githubRepos'); if(el) el.textContent='';}})();
+</script>
+{% endif %}
+<style>@media(max-width:900px){.page-grid{grid-template-columns:1fr!important}}</style>
+<form method="POST" action="{{ url_for('submit_report') }}" class="card" style="max-width:420px;margin-top:1rem">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="target_type" value="idea"><input type="hidden" name="target_id" value="{{ idea.id }}">
+<input name="reason" class="form-control" placeholder="Пожаловаться: причина" required maxlength="2000">
+<button class="btn btn-secondary btn-sm" type="submit"><svg class="icon"><use href="#fa-exclamation-triangle"></use></svg> Пожаловаться</button>
+</form>
+{% endblock %}

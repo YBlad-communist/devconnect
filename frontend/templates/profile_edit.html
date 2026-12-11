@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{{ t('pedit.title') }}{% endblock %}
+{% block content %}
+<div style="max-width:720px;margin:0 auto">
+    <div class="card">
+        <div class="card-header">
+            <svg class="icon" style="color:var(--primary)"><use href="#fa-user-edit"></use></svg> {{ t('pedit.header') }}
+        </div>
+        <div style="padding:1.5rem">
+            <form method="POST" action="{{ url_for('profile_edit') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label class="form-label">{{ t('pedit.bio') }}</label>
+                    <textarea name="bio" class="form-control" rows="3" placeholder="{{ t('pedit.bio_ph') }}">{{ current_user.bio }}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">{{ t('pedit.location') }}</label>
+                    <input type="text" name="location" class="form-control" value="{{ current_user.location }}" placeholder="{{ t('pedit.location_ph') }}">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">{{ t('pedit.website') }}</label>
+                    <input type="url" name="website" class="form-control" value="{{ current_user.website }}" placeholder="https://...">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label"><svg class="icon" style="color:#6e5494"><use href="#fa-github"></use></svg> {{ t('pedit.github') }}</label>
+                    <input type="text" name="github_username" class="form-control" value="{{ current_user.github_username or '' }}" placeholder="your-github-username" maxlength="39">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label"><svg class="icon" style="color:var(--primary)"><use href="#fa-code"></use></svg> {{ t('pedit.role') }}</label>
+                    <select name="developer_role" class="form-control">
+                        <option value="">{{ t('pedit.no_role') }}</option>
+                        {% for role_key, role_label in developer_roles.items() %}
+                        <option value="{{ role_key }}" {% if current_user.developer_role == role_key %}selected{% endif %}>{{ role_label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label"><svg class="icon" style="color:var(--primary)"><use href="#fa-layer-group"></use></svg> {{ t('pedit.tech') }}</label>
+                    <input type="text" id="techSearch" class="form-control" placeholder="{{ t('pedit.tech_search') }}" style="margin-bottom:0.5rem;font-size:0.85rem" oninput="filterTechs(this.value)">
+                    <div id="techList" style="display:flex;flex-wrap:wrap;gap:0.5rem;max-height:300px;overflow-y:auto;padding:0.75rem;background:var(--bg2);border-radius:var(--radius-sm);border:1px solid var(--border)">
+                        {% for cat_name, cat_techs in tech_by_category.items() %}
+                        <div style="width:100%;margin:0.5rem 0 0.25rem;font-weight:600;color:var(--text2);font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em" class="tech-category" data-category="{{ cat_name }}">
+                            <svg class="icon" style="margin-right:0.3rem"><use href="#fa-folder-open"></use></svg>{{ cat_name }}
+                        </div>
+                        {% for tech in cat_techs %}
+                        <label style="display:inline-flex;align-items:center;gap:0.35rem;padding:0.3rem 0.65rem;border-radius:50px;background:rgba(99,102,241,0.08);border:1px solid var(--border);cursor:pointer;font-size:0.85rem;transition:all 0.15s"
+                               class="tech-item" data-name="{{ tech.name|lower }}"
+                               onmouseover="this.style.background='rgba(99,102,241,0.15)'" onmouseout="this.style.background='rgba(99,102,241,0.08)'">
+                            <input type="checkbox" name="technologies" value="{{ tech.id }}" {% if tech.id in user_tech_ids %}checked{% endif %} style="accent-color:var(--primary)">
+                            {{ tech.name }}
+                        </label>
+                        {% endfor %}
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:0.75rem;margin-top:1.5rem">
+                    <button type="submit" class="btn btn-primary" style="flex:1">
+                        <svg class="icon"><use href="#fa-save"></use></svg> {{ t('pedit.save') }}
+                    </button>
+                    <a href="{{ url_for('profile', username=current_user.username) }}" class="btn btn-secondary">{{ t('pedit.cancel') }}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem">
+        <div class="card-header">
+            <svg class="icon" style="color:#22c55e"><use href="#fa-shield-alt"></use></svg> Security
+        </div>
+        <div style="padding:1.25rem;font-size:0.92rem">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0">
+                <div>
+                    <b><svg class="icon" style="color:var(--primary)"><use href="#fa-envelope"></use></svg> Email verification codes</b>
+                    <div style="color:var(--text2)">Every login requires a one-time 6-digit code sent to {{ current_user.email }}. This is mandatory and cannot be disabled.</div>
+                </div>
+                <span style="color:#22c55e;font-weight:700">ACTIVE</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem;border-color:rgba(239,68,68,0.3)">
+        <div class="card-header" style="color:#ef4444">
+            <svg class="icon"><use href="#fa-exclamation-triangle"></use></svg> {{ t('pedit.danger') }}
+        </div>
+        <div style="padding:1.25rem">
+            <p style="color:var(--text2);font-size:0.9rem;margin:0 0 1rem">
+                {{ t('pedit.danger_text') }}
+            </p>
+            <form method="POST" action="{{ url_for('delete_account') }}" onsubmit="return confirm(I18N['pedit.delete_confirm'])">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">
+                    <svg class="icon"><use href="#fa-trash"></use></svg> {{ t('pedit.delete_btn') }}
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script nonce="{{ csp_nonce() }}">
+function filterTechs(query) {
+    const q = query.toLowerCase().trim();
+    document.querySelectorAll('.tech-item').forEach(el => {
+        el.style.display = (!q || el.dataset.name.includes(q)) ? '' : 'none';
+    });
+    document.querySelectorAll('.tech-category').forEach(el => {
+        el.style.display = q ? 'none' : '';
+    });
+}
+</script>
+{% endblock %}

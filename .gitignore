@@ -1,0 +1,87 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+.redis_password
+secrets/*
+!secrets/*.example
+!secrets/README.md
+certbot/
+.backups/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# Logs
+*.log
+app_error.log
+app_output.log
+
+# Database
+instance/
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.sqlite-journal
+
+# Keys / certs
+*.pem
+*.key
+*.p12
+*.crt
+
+# IDE
+.vscode/
+.idea/
+
+# Docker / deploy
+backups/
+/data/
+
+# Uploads
+uploads/
+static/uploads/
+frontend/static/uploads/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# --- additional hygiene ---
+.venv/
+venv/
+node_modules/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Internal notes, reports and scanner artifacts (not for publication)
+SECURITY_REPORT.md
+MANUAL_STEPS.md
+BUGS_FOUND.md
+CSP_STAGE_PLAN.md
+REPORT.md
+PROGRESS.md
+BETA_*.md
+inventory
+_trash_review/
+private_notes/
+private-notes/
+devconnect-private-notes/
+security_tests/*.json
+security_tests/*.txt
+security_tests/ROUTE_MAP.md
+
+# Local backups and archives
+/backups/
+*.dump
+*.bundle
+*.zip

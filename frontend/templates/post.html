@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from 'macros.html' import user_avatar %}
+{% block title %}{{ t('post.title') }}{% endblock %}
+{% block content %}
+<div style="max-width:680px;margin:0 auto">
+    <div class="post-card">
+        {% if post.is_pinned %}
+        <div class="post-pinned-indicator"><svg class="icon"><use href="#fa-thumbtack"></use></svg> {{ t('feed.pinned') }}</div>
+        {% endif %}
+        <div class="post-header">
+            {{ user_avatar(post.author, "md") }}
+            <div class="post-user-info">
+                {% if post.author.is_viewable %}
+                <a href="{{ url_for('profile', username=post.author.username) }}" class="post-username">
+                    {{ post.author.display_name }}
+                    {% if post.author.verified %}<svg class="icon verified-check"><use href="#fa-check-circle"></use></svg>{% endif %}
+                </a>
+                {% else %}
+                <span class="post-username" style="color:var(--text3)">{{ post.author.display_name }}</span>
+                {% endif %}
+                <div class="post-time">{{ post.created_at.strftime('%d.%m.%Y в %H:%M') }}</div>
+            </div>
+            {% if current_user.can_delete_post(post) %}
+            <button onclick="deletePost({{ post.id }})" class="btn btn-danger btn-sm">
+                <svg class="icon"><use href="#fa-trash"></use></svg>
+            </button>
+            {% endif %}
+        </div>
+        <div class="post-content">{{ post.content }}</div>
+        {% include '_media.html' %}
+        <div class="post-actions">
+            <button class="post-action-btn {% if post.is_liked_by(current_user) %}liked{% endif %}" onclick="likePost({{ post.id }}, this)">
+                <svg class="icon"><use href="#fa-heart"></use></svg> <span class="like-count">{{ post.like_count }}</span>
+            </button>
+            <span class="post-action-btn" style="cursor:default"><svg class="icon"><use href="#fa-comment"></use></svg> {{ comments|length }}</span>
+        </div>
+    </div>
+
+    <!-- Add comment -->
+    <div class="compose-box">
+        <form onsubmit="submitComment(event, {{ post.id }})">
+            <div style="display:flex;gap:0.75rem;align-items:flex-start">
+                <img src="{{ current_user.avatar }}" class="avatar avatar-sm" style="margin-top:0.3rem">
+                <textarea class="compose-input" id="commentText" placeholder="{{ t('post.comment_placeholder') }}" style="min-height:60px"></textarea>
+            </div>
+            <div class="compose-footer">
+                <button type="submit" class="btn btn-primary btn-sm" style="margin-left:auto">
+                    <svg class="icon"><use href="#fa-paper-plane"></use></svg> {{ t('post.send') }}
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Comments -->
+    <div id="commentsContainer">
+{% for comment in comments %}
+<div class="comment" id="comment-{{ comment.id }}" style="background:var(--surface);border-radius:var(--radius-sm);margin-bottom:0.5rem;padding:0.85rem 1rem">
+        {{ user_avatar(comment.author, "sm") }}
+        <div class="comment-content">
+            {% if comment.author.is_viewable %}
+            <a href="{{ url_for('profile', username=comment.author.username) }}" class="comment-username">{{ comment.author.display_name }}</a>
+            {% else %}
+            <span class="comment-username" style="color:var(--text3)">{{ comment.author.display_name }}</span>
+            {% endif %}
+            <div class="comment-text">{{ comment.content }}</div>
+            <div class="comment-time">{{ comment.created_at.strftime('%d.%m.%Y в %H:%M') }}</div>
+        </div>
+        {% if comment.user_id == current_user.id or current_user.is_moderator() %}
+        <button class="btn btn-ghost btn-icon" style="margin-left:auto;padding:0.15rem 0.35rem;font-size:0.8rem" onclick="deleteComment({{ comment.id }})" title="{{ t('feed.delete') }}"><svg class="icon"><use href="#fa-trash"></use></svg></button>
+        {% endif %}
+    </div>
+    {% else %}
+    <div id="noComments" style="text-align:center;padding:2rem;color:var(--text3)">
+        <svg class="icon" style="font-size:2rem;opacity:.5;margin-bottom:0.5rem" aria-hidden="true"><use href="#fa-comments"></use></svg>
+        <div>{{ t('post.no_comments') }}</div>
+    </div>
+    {% endfor %}
+    </div>
+</div>
+
+<script nonce="{{ csp_nonce() }}">
+async function likePost(postId, btn) {
+    const res = await api(`/post/${postId}/like`);
+    if (!res) return;
+    btn.classList.toggle('liked', res.liked);
+    btn.querySelector('.like-count').textContent = res.count;
+}
+
+async function deletePost(postId) {
+    if (!confirm(I18N['feed.js_delete_post'])) return;
+    const res = await api(`/post/${postId}/delete`, 'DELETE');
+    if (res?.success) window.location.href = '{{ url_for("feed") }}';
+}
+
+async function deleteComment(commentId) {
+    if (!confirm(I18N['feed.js_delete_post'])) return;
+    const res = await api(`/comment/${commentId}/delete`, 'DELETE');
+    if (res?.success) { const el = document.getElementById(`comment-${commentId}`); if (el) el.remove(); }
+}
+
+async function submitComment(e, postId) {
+    e.preventDefault();
+    const ta = document.getElementById('commentText');
+    const content = ta.value.trim();
+    if (!content) return;
+    const res = await fetch(`/post/${postId}/comment`, {
+        method: 'POST',
+        headers: {'X-CSRFToken': CSRF, 'Content-Type': 'application/x-www-form-urlencoded'},
+        body: `content=${encodeURIComponent(content)}&_csrf_token=${CSRF}`
+    });
+    const data = await res.json();
+    if (data.success) {
+        ta.value = '';
+        const c = data.comment;
+        document.getElementById('noComments')?.remove();
+        const div = document.createElement('div');
+        div.className = 'comment';
+        div.style.cssText = 'background:var(--surface);border-radius:var(--radius-sm);margin-bottom:0.5rem;padding:0.85rem 1rem';
+        div.innerHTML = `<img src="${c.avatar}" class="avatar avatar-sm"><div class="comment-content"><a href="/user/${c.username}" class="comment-username">${escHtml(c.username)}</a><div class="comment-text">${escHtml(c.content)}</div><div class="comment-time">${I18N['feed.js_just_now']}</div></div>`;
+        document.getElementById('commentsContainer').appendChild(div);
+    }
+}
+
+// Linkify hashtags
+document.querySelectorAll('.post-content').forEach(el => {
+    el.innerHTML = el.innerHTML.replace(/#([a-zA-Z0-9_\u0400-\u04FF]+)/g,
+        '<a href="/hashtag/$1" style="color:var(--primary);font-weight:600;text-decoration:none">#$1</a>');
+});
+</script>
+{% endblock %}

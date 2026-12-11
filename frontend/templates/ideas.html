@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Проекты — DevConnect{% endblock %}
+{% block content %}
+<div style="max-width:1200px;margin:0 auto">
+  <section style="margin:0 0 1.25rem;padding:1.25rem 0 0.5rem">
+    <h1 style="font-size:2rem;line-height:1.2;margin:0 0 0.75rem;color:var(--text)">Проекты ищут людей. Найди свой.</h1>
+    <div style="display:flex;gap:0.6rem;flex-wrap:wrap">
+      <a href="#projects" class="btn btn-primary">Смотреть проекты</a>
+      <a href="{{ url_for('idea_create') if current_user.is_authenticated else url_for('login') }}" class="btn btn-secondary">+ Создать проект</a>
+      {% if not current_user.is_authenticated and github_oauth_enabled %}
+      <a href="{{ url_for('github_login') }}" class="btn btn-secondary"><svg class="icon"><use href="#fa-github"></use></svg> Войти через GitHub</a>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Filter chips -->
+  <div style="margin-bottom:1rem;display:flex;flex-direction:column;gap:0.5rem" id="projects">
+    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center">
+      <span style="color:var(--text2);font-size:0.85rem;font-family:'JetBrains Mono',monospace">Стек:</span>
+      <a href="{{ url_for('ideas_feed', role=role_filter, type=type_filter) }}" style="padding:0.25rem 0.6rem;text-decoration:none;border:1px solid #262d38;border-radius:8px;font-size:0.8rem;font-family:'JetBrains Mono',monospace;{% if not tech_filter %}color:#0e1116;background:#5eead4;border-color:#5eead4{% else %}color:var(--text);background:#151a22{% endif %}">Все</a>
+      {% for t in technologies[:12] %}
+      <a href="{{ url_for('ideas_feed', tech=t.name, role=role_filter, type=type_filter) }}" style="padding:0.25rem 0.6rem;text-decoration:none;border:1px solid #262d38;border-radius:8px;font-size:0.8rem;font-family:'JetBrains Mono',monospace;{% if tech_filter==t.name %}color:#0e1116;background:#5eead4;border-color:#5eead4{% else %}color:var(--text);background:#151a22{% endif %}">{{ t.name }}</a>
+      {% endfor %}
+    </div>
+    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center">
+      <span style="color:var(--text2);font-size:0.85rem;font-family:'JetBrains Mono',monospace">Роль:</span>
+      <a href="{{ url_for('ideas_feed', tech=tech_filter, type=type_filter) }}" style="padding:0.25rem 0.6rem;text-decoration:none;border:1px solid #262d38;border-radius:8px;font-size:0.8rem;font-family:'JetBrains Mono',monospace;{% if not role_filter %}color:#0e1116;background:#5eead4;border-color:#5eead4{% else %}color:var(--text);background:#151a22{% endif %}">Все</a>
+      {% for r in roles[:10] %}
+      <a href="{{ url_for('ideas_feed', role=r.name, tech=tech_filter, type=type_filter) }}" style="padding:0.25rem 0.6rem;text-decoration:none;border:1px solid #262d38;border-radius:8px;font-size:0.8rem;font-family:'JetBrains Mono',monospace;{% if role_filter==r.name %}color:#0e1116;background:#5eead4;border-color:#5eead4{% else %}color:var(--text);background:#151a22{% endif %}">{{ r.label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="page-grid">
+    <div>
+      <div class="projects-grid">
+        {% for idea in ideas.items %}
+        {% set st = idea.team_stats or {'m': (idea.roles_needed|length), 'n': 0, 'missing': (idea.roles_needed|length), 'approved': 0} %}
+        <div class="card" style="padding:1rem;display:flex;flex-direction:column;gap:0.55rem">
+          <div>
+            <a href="{{ url_for('idea_detail', idea_id=idea.id) }}" style="text-decoration:none;color:var(--text)">
+              <h3 style="margin:0 0 0.25rem;font-size:1.05rem">{{ idea.title }}</h3>
+            </a>
+            <div style="color:var(--text2);font-size:0.9rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ idea.description }}</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.35rem">
+            {% for tech in idea.technologies[:5] %}
+            <span class="tag" style="font-size:0.72rem;padding:0.15rem 0.45rem">{{ tech.name }}</span>
+            {% endfor %}
+          </div>
+          <div>
+            {% set m = st.m if st.m>0 else 1 %}
+            {% set n = st.n %}
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem">
+              <span style="font-size:0.78rem;color:var(--text2);font-family:'JetBrains Mono',monospace">собрано {{ n }} из {{ m }}</span>
+            </div>
+            <div class="team-bar">
+              {% for i in range(m) %}
+              <div class="team-bar-seg {% if i < n %}filled{% endif %}"></div>
+              {% endfor %}
+            </div>
+          </div>
+          {% if idea.roles_needed|length > 0 %}
+          <div style="font-size:0.82rem;color:var(--need);font-family:'JetBrains Mono',monospace">
+            нужны: {% for role in idea.roles_needed[:4] %}{{ role.label }}{% if not loop.last %}, {% endif %}{% endfor %}
+          </div>
+          {% endif %}
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-top:auto;padding-top:0.25rem;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:0.6rem">
+              {% if idea.github_url %}
+              <a href="{{ idea.github_url }}" target="_blank" rel="noopener noreferrer" style="color:var(--text2);font-size:0.85rem;text-decoration:none" title="GitHub"><svg class="icon"><use href="#fa-github"></use></svg> GitHub</a>
+              {% endif %}
+            </div>
+            {% if current_user.is_authenticated %}
+              {% if idea.author_id != current_user.id %}
+              <a href="{{ url_for('idea_detail', idea_id=idea.id) }}" class="btn btn-primary btn-sm">Откликнуться</a>
+              {% else %}
+              <a href="{{ url_for('idea_detail', idea_id=idea.id) }}" class="btn btn-secondary btn-sm">Открыть</a>
+              {% endif %}
+            {% else %}
+              <a href="{{ url_for('login') }}" class="btn btn-primary btn-sm">Откликнуться</a>
+            {% endif %}
+          </div>
+        </div>
+        {% else %}
+        <div class="card" style="padding:2rem;text-align:center;color:var(--text2);grid-column:1/-1">Пока нет проектов. <a href="{{ url_for('idea_create') if current_user.is_authenticated else url_for('login') }}">Создать проект</a></div>
+        {% endfor %}
+      </div>
+
+      {% if ideas.has_next or ideas.has_prev %}
+      <div style="display:flex;justify-content:center;gap:0.75rem;margin-top:1rem">
+        {% if ideas.has_prev %}<a href="{{ url_for('ideas_feed', page=ideas.prev_num, sort=sort, tech=tech_filter, role=role_filter, type=type_filter) }}" class="btn btn-secondary">← Назад</a>{% endif %}
+        {% if ideas.has_next %}<a href="{{ url_for('ideas_feed', page=ideas.next_num, sort=sort, tech=tech_filter, role=role_filter, type=type_filter) }}" class="btn btn-secondary">Далее →</a>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <aside style="display:flex;flex-direction:column;gap:1rem">
+      <div class="sidebar-card">
+        <div class="sidebar-card-header">не хватает 1 человека</div>
+        <div style="padding:0.5rem 0">
+          {% for p in missing_one %}
+          <a href="{{ url_for('idea_detail', idea_id=p.id) }}" style="display:block;padding:0.6rem 1rem;text-decoration:none;border-bottom:1px solid var(--border);color:var(--text)">
+            <div style="font-size:0.9rem;font-weight:600">{{ p.title }}</div>
+            <div style="font-size:0.78rem;color:var(--need);font-family:'JetBrains Mono',monospace">нужен 1 участник</div>
+          </a>
+          {% else %}
+          <div style="padding:0.75rem 1rem;color:var(--text2);font-size:0.85rem">Пока никому не нужен ровно 1 человек.</div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="sidebar-card">
+        <div class="sidebar-card-header">недавно присоединились</div>
+        <div style="padding:0.5rem 0">
+          {% for item in recent_joined %}
+          <div style="padding:0.55rem 1rem;border-bottom:1px solid var(--border);font-size:0.85rem">
+            <a href="{{ url_for('profile', username=item.user.username) }}" style="color:var(--text);font-family:'JetBrains Mono',monospace;text-decoration:none">{{ item.user.username }}</a>
+            <span style="color:var(--text2)"> → </span>
+            <a href="{{ url_for('idea_detail', idea_id=item.idea.id) }}" style="color:var(--accent);text-decoration:none">{{ item.idea.title[:28] }}{% if item.idea.title|length>28 %}…{% endif %}</a>
+          </div>
+          {% else %}
+          <div style="padding:0.75rem 1rem;color:var(--text2);font-size:0.85rem">Пока нет присоединений.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

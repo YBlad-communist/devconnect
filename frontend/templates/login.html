@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Вход — DevConnect{% endblock %}
+{% block content %}
+<div class="auth-wrap" style="max-width:420px;margin:2rem auto">
+  <div class="auth-card card" style="padding:1.5rem">
+    <div style="font-family:'JetBrains Mono',monospace;color:var(--accent);font-size:1.1rem;margin-bottom:0.25rem">&lt;devconnect/&gt;</div>
+    {% if lockout_seconds %}
+    <div class="lockout-panel" role="alert">
+      <div class="lockout-icon"><svg class="icon"><use href="#fa-lock"></use></svg></div>
+      <h2 class="auth-title" style="margin:0.5rem 0">{{ t('login.locked_title') }}</h2>
+      <p class="auth-sub">{{ t('login.locked_sub') }}</p>
+      <div class="lockout-clock" id="lockClock" style="font-family:'JetBrains Mono',monospace;font-size:2rem;margin:0.5rem 0">--:--</div>
+      <p class="lockout-hint"><svg class="icon"><use href="#fa-rotate-right"></use></svg> {{ t('login.locked_retry') }}</p>
+    </div>
+    {% else %}
+    <h1 style="margin:0 0 0.25rem;font-size:1.4rem">{{ t('login.welcome') }}</h1>
+    <p style="color:var(--text2);margin:0 0 1rem;font-size:0.9rem">{{ t('login.sub') }}</p>
+    <form method="POST">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label">{{ t('login.username') }}</label>
+        <input type="text" name="username" class="form-control" placeholder="username" required autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ t('login.password') }}</label>
+        <div style="position:relative">
+          <input type="password" name="password" id="pwdInput" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+          <button type="button" onclick="togglePwd()" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text3);cursor:pointer">
+            <svg class="icon" id="pwdEye"><use href="#fa-eye"></use></svg>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary w-100" style="margin-top:0.5rem"><svg class="icon"><use href="#fa-sign-in-alt"></use></svg> {{ t('nav.sign_in') }}</button>
+    </form>
+    {% if github_oauth_enabled %}
+    <div style="display:flex;align-items:center;gap:0.75rem;margin:1rem 0;color:var(--text3);font-size:0.85rem">
+      <span style="flex:1;height:1px;background:var(--border)"></span><span>или</span><span style="flex:1;height:1px;background:var(--border)"></span>
+    </div>
+    <a href="{{ url_for('github_login') }}" class="btn btn-secondary w-100"><svg class="icon"><use href="#fa-github"></use></svg> Войти через GitHub</a>
+    {% endif %}
+    {% endif %}
+    <div style="text-align:center;margin-top:1.25rem;font-size:0.9rem;color:var(--text2)">
+      {{ t('login.no_account') }} <a href="{{ url_for('register') }}" style="color:var(--accent);font-weight:600">{{ t('nav.sign_up') }}</a>
+    </div>
+  </div>
+</div>
+{% if lockout_seconds %}
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  const clock = document.getElementById('lockClock'); if (!clock) return;
+  let secs = {{ lockout_seconds }};
+  function pad(n){return String(n).padStart(2,'0');}
+  function tick(){ if(secs<=0){location.reload();return;} clock.textContent = pad(Math.floor(secs/60))+':'+pad(secs%60); secs-=1; }
+  tick(); setInterval(tick,1000);
+})();
+</script>
+{% endif %}
+<script nonce="{{ csp_nonce() }}">
+function togglePwd(){const i=document.getElementById('pwdInput'),e=document.getElementById('pwdEye'); const u=e.querySelector('use'); if(i.type==='password'){i.type='text';u.setAttribute('href','#fa-eye-slash');} else {i.type='password';u.setAttribute('href','#fa-eye');}}
+</script>
+{% endblock %}

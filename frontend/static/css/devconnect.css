@@ -1,0 +1,204 @@
+/* DevConnect redesign theme — overrides */
+:root {
+  --bg: #0e1116;
+  --bg2: #0e1116;
+  --bg3: #151a22;
+  --surface: #151a22;
+  --surface2: #151a22;
+  --surface-hover: #1a202b;
+  --card-bg: #151a22;
+  --text: #e6e9ee;
+  --text2: #8b95a5;
+  --text3: #8b95a5;
+  --border: #262d38;
+  --border-hover: #2f3846;
+  --accent: #5eead4;
+  --primary: #5eead4;
+  --primary-dark: #2dd4bf;
+  --primary-glow: transparent;
+  --secondary: #8b95a5;
+  --need: #f5b94a;
+  --warning: #f5b94a;
+  --danger: #f87171;
+  --success: #34d399;
+  --radius: 8px;
+  --radius-sm: 8px;
+  --radius-xs: 6px;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-glow: none;
+  --glass: #0e1116;
+  --glass-border: #262d38;
+  --nav-h: 56px;
+}
+
+* { box-shadow: none !important; }
+body {
+  background: #0e1116 !important;
+  color: #e6e9ee;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
+}
+h1,h2,h3,h4,h5,h6,.navbar-brand,.btn,button,.tag,.chip,.badge,.role-badge,.username,.nick,.nav-btn,.bottom-nav-item span,label.form-label {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+a { color: var(--accent); }
+.bg-canvas { display: none !important; }
+main { animation: none; }
+
+/* Navbar */
+.navbar {
+  background: #0e1116 !important;
+  border-bottom: 1px solid #262d38 !important;
+  backdrop-filter: none !important;
+}
+.navbar-brand {
+  color: #e6e9ee !important;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-decoration: none;
+  background: none !important;
+  -webkit-text-fill-color: #e6e9ee !important;
+}
+.nav-btn, .btn { border-radius: 8px; }
+.btn, button.btn {
+  background-image: none !important;
+  border: 1px solid #262d38;
+  color: #e6e9ee;
+  font-weight: 500;
+}
+.btn-primary {
+  background: #5eead4 !important;
+  color: #0e1116 !important;
+  border-color: #5eead4 !important;
+}
+.btn-primary:hover { background: #2dd4bf !important; border-color: #2dd4bf !important; }
+.btn-secondary, .btn-ghost {
+  background: #151a22 !important;
+  color: #e6e9ee !important;
+  border: 1px solid #262d38 !important;
+}
+.btn-secondary:hover, .btn-ghost:hover { border-color: #3a4352 !important; background:#1a202b !important; }
+.btn-danger { background:#3b1d1d !important; color:#fecaca !important; border-color:#7f1d1d !important; }
+
+/* Cards & surfaces */
+.card, .sidebar-card, .auth-card, .post-card, .idea-card, .panel, .modal-content, .dropdown-menu {
+  background: #151a22 !important;
+  border: 1px solid #262d38 !important;
+  border-radius: 8px !important;
+  background-image: none !important;
+}
+.card-header, .sidebar-card-header {
+  background: transparent !important;
+  border-bottom: 1px solid #262d38;
+  color: #e6e9ee;
+  font-family: 'JetBrains Mono', monospace;
+}
+.card-body { background: transparent; }
+
+/* Inputs */
+.form-control, input[type=text], input[type=email], input[type=password], input[type=url], input[type=search], textarea, select {
+  background: #0e1116 !important;
+  color: #e6e9ee !important;
+  border: 1px solid #262d38 !important;
+  border-radius: 8px !important;
+}
+.form-control:focus, input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: #5eead4 !important;
+}
+::placeholder { color: #5b6678; }
+label.form-label { color: #8b95a5; font-size: 0.85rem; }
+
+/* Tags/chips */
+.tag, .chip, .tech-tag, .badge-tech, .stack-tag, .filter-chip, .role-badge {
+  font-family: 'JetBrains Mono', monospace;
+  background: #0e1116 !important;
+  color: #e6e9ee !important;
+  border: 1px solid #262d38 !important;
+  border-radius: 8px !important;
+  background-image: none !important;
+}
+.need-role, .need-tag { color: #f5b94a !important; border-color: rgba(245,185,74,0.35) !important; }
+.role-badge.role-admin { color:#f87171 !important; }
+.role-badge.role-moderator { color:#f5b94a !important; }
+
+/* Nav active */
+.nav-btn.text-primary, .bottom-nav-item.active { color: #5eead4 !important; }
+.bottom-nav { background:#0e1116 !important; border-top:1px solid #262d38 !important; }
+.navbar-search input { background:#151a22 !important; }
+
+/* Alerts */
+.alert { border-radius:8px; border:1px solid #262d38; background:#151a22; }
+.alert-success { border-color:#14532d; color:#86efac; }
+.alert-error,.alert-danger { border-color:#7f1d1d; color:#fecaca; }
+.alert-info { border-color:#1e3a5f; color:#93c5fd; }
+
+/* Progress/team bar */
+.team-bar { display:flex; gap:4px; align-items:center; }
+.team-bar-seg { flex:1; height:8px; border-radius:3px; background:#262d38; }
+.team-bar-seg.filled { background:#5eead4; }
+
+/* Layout helpers */
+.page-grid { display:grid; grid-template-columns: 1fr 320px; gap:1rem; align-items:start; }
+.projects-grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:1rem; }
+@media (max-width: 900px) {
+  .page-grid, .projects-grid { grid-template-columns: 1fr; }
+  .navbar-search { display:none; }
+  .navbar-actions { display:none; }
+}
+@media (max-width: 768px) {
+  body { padding-bottom: 70px; }
+  .container { padding: 0 0.75rem; }
+}
+
+/* Misc */
+hr { border: none; border-top: 1px solid #262d38; }
+.text-muted, .muted { color:#8b95a5 !important; }
+a:hover { color:#99f6e4; }
+img.avatar, .avatar { border-radius: 8px; }
+.avatar-sm, .avatar-md, .nav-avatar { border-radius: 50%; }
+
+/* Modals/toasts keep readable */
+.toast { background:#151a22; border:1px solid #262d38; border-radius:8px; color:#e6e9ee; }
+.img-modal { background: rgba(14,17,22,0.96); }
+pre, code { font-family: 'JetBrains Mono', monospace; }
+table { color:#e6e9ee; }
+::-webkit-scrollbar { width:8px; height:8px; }
+::-webkit-scrollbar-thumb { background:#262d38; border-radius:8px; }
+::-webkit-scrollbar-track { background:#0e1116; }
+
+/* ===== Lively animated background (on-design) ===== */
+/* Same palette/style as current theme: #0e1116 base, #151a22, #5eead4 accent,
+   #262d38 border, no shadows, no old style.css colors. Slow, subtle motion.
+   Separate body::before layer + animated transform (not blocked by body
+   background shorthand + !important). .bg-canvas stays hidden. */
+html { background: #0e1116; }
+body { background: transparent !important; background-image: none !important; }
+body::before {
+  content: '';
+  position: fixed;
+  inset: -5%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 760px at 12% 8%,   rgba(94,234,212,0.05), transparent 60%),
+    radial-gradient(1000px 700px at 88% 92%,  rgba(94,234,212,0.04), transparent 60%),
+    radial-gradient(rgba(38,45,56,0.5) 1px, transparent 1px);
+  background-size: 160% 160%, 160% 160%, 34px 34px;
+  background-position: 0% 0%, 100% 100%, 0 0;
+  animation: dcLivelyBg 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes dcLivelyBg {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(1.5%, 1%) scale(1.03); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+}

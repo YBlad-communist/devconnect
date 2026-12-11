@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ t('channel.edit_title', title=channel.title) }}{% endblock %}
+{% block content %}
+<div style="max-width:600px;margin:0 auto">
+    <div class="card">
+        <div class="card-header"><svg class="icon" style="color:var(--primary)"><use href="#fa-edit"></use></svg> {{ t('channel.edit') }}</div>
+        <div style="padding:1.5rem">
+            <form method="POST" action="{{ url_for('channel_edit', channel_name=channel.name) }}" enctype="multipart/form-data">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label class="form-label">{{ t('channel.title') }}</label>
+                    <input type="text" name="title" class="form-control" value="{{ channel.title }}" required maxlength="100">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">{{ t('channel.description') }}</label>
+                    <textarea name="description" class="form-control" rows="3">{{ channel.description }}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">{{ t('channel.type') }}</label>
+                    <input type="text" name="type" class="form-control" value="public" readonly>
+
+                <div class="form-group">
+                    <label class="form-label">{{ t('channel.post_permission') }}</label>
+                    <select name="post_permission" class="form-control">
+                        <option value="admins" {% if channel.post_permission != 'members' %}selected{% endif %}>{{ t('channel.pp_admins') }}</option>
+                        <option value="members" {% if channel.post_permission == 'members' %}selected{% endif %}>{{ t('channel.pp_members') }}</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">{{ t('channel.avatar') }}</label>
+                    <input type="file" name="avatar" class="form-control" accept="image/*" onchange="validateFileSize(this, 5*1024*1024)">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">{{ t('channel.cover') }}</label>
+                    <input type="file" name="cover" class="form-control" accept="image/*" onchange="validateFileSize(this, 5*1024*1024)">
+                </div>
+
+                <div style="display:flex;gap:0.75rem;margin-top:1.5rem">
+                    <button type="submit" class="btn btn-primary" style="flex:1"><svg class="icon"><use href="#fa-save"></use></svg> {{ t('channel.save') }}</button>
+                    <a href="{{ url_for('channel_page', channel_name=channel.name) }}" class="btn btn-secondary">{{ t('channel.cancel') }}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem">
+        <div class="card-header"><svg class="icon" style="color:var(--primary)"><use href="#fa-link"></use></svg> {{ t('channel.invite_links') }}</div>
+        <div style="padding:1rem">
+            <form method="POST" action="{{ url_for('channel_create_invite', channel_name=channel.name) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div style="display:flex;gap:0.5rem;align-items:center">
+                    <select name="expires_hours" class="form-control" style="width:auto">
+                        <option value="24">{{ t('channel.dur_24h') }}</option>
+                        <option value="72" selected>{{ t('channel.dur_3d') }}</option>
+                        <option value="168">{{ t('channel.dur_7d') }}</option>
+                        <option value="720">{{ t('channel.dur_30d') }}</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm"><svg class="icon"><use href="#fa-plus"></use></svg> {{ t('channel.create_link') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem">
+        <div class="card-header"><svg class="icon" style="color:var(--primary)"><use href="#fa-users"></use></svg> {{ t('channel.management') }}</div>
+        <div style="padding:1rem">
+            <a href="{{ url_for('channel_members_page', channel_name=channel.name) }}" class="btn btn-secondary w-100">
+                <svg class="icon"><use href="#fa-users-cog"></use></svg> {{ t('channel.manage_members') }}
+            </a>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem;border-color:var(--danger,#e3342f)">
+        <div class="card-header"><svg class="icon" style="color:var(--danger,#e3342f)"><use href="#fa-trash"></use></svg> {{ t('channel.danger_zone') }}</div>
+        <div style="padding:1rem">
+            <form method="POST" action="{{ url_for('channel_delete', channel_name=channel.name) }}" onsubmit="return confirm('{{ t('channel.delete_confirm') }}')">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger w-100"><svg class="icon"><use href="#fa-trash-alt"></use></svg> {{ t('channel.delete_channel') }}</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
